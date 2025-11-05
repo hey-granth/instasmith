@@ -4,6 +4,7 @@ import os
 from typing import Dict
 from functions.config import Config
 
+
 class InstagramService:
     def __init__(self):
         self.client = Client()
@@ -31,28 +32,22 @@ class InstagramService:
 
         try:
             # Save image temporarily
-            with tempfile.NamedTemporaryFile(suffix='.jpg', delete=False) as tmp_file:
+            with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp_file:
                 tmp_file.write(image_bytes)
                 tmp_file_path = tmp_file.name
 
             # Upload photo
-            media = self.client.photo_upload(
-                tmp_file_path,
-                caption=caption
-            )
+            media = self.client.photo_upload(tmp_file_path, caption=caption)
 
             # Clean up temp file
             os.unlink(tmp_file_path)
 
             return {
-                'success': True,
-                'media_id': media.dict().get('id'),
-                'url': f"https://www.instagram.com/p/{media.dict().get('code')}/"
+                "success": True,
+                "media_id": media.dict().get("id"),
+                "url": f"https://www.instagram.com/p/{media.dict().get('code')}/",
             }
 
         except Exception as e:
             print(f"Error posting to Instagram: {str(e)}")
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return {"success": False, "error": str(e)}

@@ -6,6 +6,7 @@ import time
 import random
 from functions.config import Config
 
+
 class ImageService:
     def __init__(self):
         # Choose your preferred service
@@ -46,6 +47,7 @@ class ImageService:
 
         # URL encode the prompt
         import urllib.parse
+
         encoded_prompt = urllib.parse.quote(prompt)
 
         # Parameters for better quality
@@ -53,7 +55,7 @@ class ImageService:
             "width": 1024,
             "height": 1024,
             "seed": random.randint(1, 1000000),  # Random seed for variety
-            "nologo": "true"  # Remove watermark
+            "nologo": "true",  # Remove watermark
         }
 
         # Construct URL
@@ -70,7 +72,7 @@ class ImageService:
 
         # Convert to bytes
         img_byte_arr = io.BytesIO()
-        image.save(img_byte_arr, format='JPEG', quality=95)
+        image.save(img_byte_arr, format="JPEG", quality=95)
         img_byte_arr.seek(0)
 
         return img_byte_arr.getvalue()
@@ -84,10 +86,7 @@ class ImageService:
         api_key = Config.STABLE_HORDE_API_KEY or "0000000000"  # Anonymous access
 
         # Request generation
-        headers = {
-            "apikey": api_key,
-            "Content-Type": "application/json"
-        }
+        headers = {"apikey": api_key, "Content-Type": "application/json"}
 
         data = {
             "prompt": prompt,
@@ -97,18 +96,16 @@ class ImageService:
                 "height": 1024,
                 "width": 1024,
                 "steps": 30,
-                "n": 1
+                "n": 1,
             },
             "nsfw": False,
             "censor_nsfw": True,
-            "models": ["stable_diffusion"]  # Use available models
+            "models": ["stable_diffusion"],  # Use available models
         }
 
         # Submit request
         response = requests.post(
-            "https://stablehorde.net/api/v2/generate/async",
-            json=data,
-            headers=headers
+            "https://stablehorde.net/api/v2/generate/async", json=data, headers=headers
         )
         response.raise_for_status()
 
@@ -120,14 +117,14 @@ class ImageService:
 
             check_response = requests.get(
                 f"https://stablehorde.net/api/v2/generate/check/{request_id}",
-                headers=headers
+                headers=headers,
             )
 
             if check_response.json().get("done"):
                 # Get the image
                 result_response = requests.get(
                     f"https://stablehorde.net/api/v2/generate/status/{request_id}",
-                    headers=headers
+                    headers=headers,
                 )
 
                 generations = result_response.json()["generations"]
@@ -140,7 +137,7 @@ class ImageService:
 
                     # Convert to bytes
                     img_byte_arr = io.BytesIO()
-                    image.save(img_byte_arr, format='JPEG', quality=95)
+                    image.save(img_byte_arr, format="JPEG", quality=95)
                     img_byte_arr.seek(0)
 
                     return img_byte_arr.getvalue()
@@ -164,9 +161,7 @@ class ImageService:
         # - "CompVis/stable-diffusion-v1-4"
         model_id = "stabilityai/stable-diffusion-2-1"
 
-        headers = {
-            "Authorization": f"Bearer {api_token}"
-        }
+        headers = {"Authorization": f"Bearer {api_token}"}
 
         data = {
             "inputs": prompt,
@@ -175,18 +170,16 @@ class ImageService:
                 "width": 1024,
                 "height": 1024,
                 "guidance_scale": 7.5,
-                "num_inference_steps": 50
+                "num_inference_steps": 50,
             },
-            "options": {
-                "wait_for_model": True
-            }
+            "options": {"wait_for_model": True},
         }
 
         response = requests.post(
             f"https://api-inference.huggingface.co/models/{model_id}",
             headers=headers,
             json=data,
-            timeout=120
+            timeout=120,
         )
 
         response.raise_for_status()
@@ -197,7 +190,7 @@ class ImageService:
 
         # Convert to bytes
         img_byte_arr = io.BytesIO()
-        image.save(img_byte_arr, format='JPEG', quality=95)
+        image.save(img_byte_arr, format="JPEG", quality=95)
         img_byte_arr.seek(0)
 
         return img_byte_arr.getvalue()
@@ -220,20 +213,16 @@ class ImageService:
             "cfg_scale": 7,
             "sampler_name": "Euler a",
             "batch_size": 1,
-            "n_iter": 1
+            "n_iter": 1,
         }
 
-        response = requests.post(
-            f"{url}/sdapi/v1/txt2img",
-            json=payload,
-            timeout=120
-        )
+        response = requests.post(f"{url}/sdapi/v1/txt2img", json=payload, timeout=120)
 
         response.raise_for_status()
 
         # Get the first image
         result = response.json()
-        image_data = base64.b64decode(result['images'][0])
+        image_data = base64.b64decode(result["images"][0])
 
         # Process image
         image = Image.open(io.BytesIO(image_data))
@@ -241,7 +230,7 @@ class ImageService:
 
         # Convert to bytes
         img_byte_arr = io.BytesIO()
-        image.save(img_byte_arr, format='JPEG', quality=95)
+        image.save(img_byte_arr, format="JPEG", quality=95)
         img_byte_arr.seek(0)
 
         return img_byte_arr.getvalue()
@@ -256,7 +245,7 @@ class ImageService:
         image.thumbnail(target_size, Image.Resampling.LANCZOS)
 
         # Create new square image with white background
-        new_image = Image.new('RGB', target_size, 'white')
+        new_image = Image.new("RGB", target_size, "white")
 
         # Paste resized image in center
         x = (target_size[0] - image.width) // 2
@@ -269,13 +258,19 @@ class ImageService:
         """Create a beautiful branded image as fallback"""
 
         # Create gradient background with better colors
-        img = Image.new('RGB', (1080, 1080), color='white')
+        img = Image.new("RGB", (1080, 1080), color="white")
         draw = ImageDraw.Draw(img)
 
         # Create a more sophisticated gradient
         colors = [
-            (random.choice([(255, 94, 98), (255, 154, 139), (255, 206, 84), (237, 117, 99)]),
-             random.choice([(199, 125, 255), (162, 155, 254), (146, 141, 255), (128, 147, 241)]))
+            (
+                random.choice(
+                    [(255, 94, 98), (255, 154, 139), (255, 206, 84), (237, 117, 99)]
+                ),
+                random.choice(
+                    [(199, 125, 255), (162, 155, 254), (146, 141, 255), (128, 147, 241)]
+                ),
+            )
         ]
 
         color_pair = random.choice(colors)
@@ -286,10 +281,10 @@ class ImageService:
             r = int(color_pair[0][0] * (1 - ratio) + color_pair[1][0] * ratio)
             g = int(color_pair[0][1] * (1 - ratio) + color_pair[1][1] * ratio)
             b = int(color_pair[0][2] * (1 - ratio) + color_pair[1][2] * ratio)
-            draw.rectangle([0, i, 1080, i+1], fill=(r, g, b))
+            draw.rectangle([0, i, 1080, i + 1], fill=(r, g, b))
 
         # Add a subtle overlay pattern
-        overlay = Image.new('RGBA', (1080, 1080), (255, 255, 255, 0))
+        overlay = Image.new("RGBA", (1080, 1080), (255, 255, 255, 0))
         overlay_draw = ImageDraw.Draw(overlay)
 
         # Add geometric shapes for visual interest
@@ -299,13 +294,12 @@ class ImageService:
             size = random.randint(100, 300)
             opacity = random.randint(10, 30)
             overlay_draw.ellipse(
-                [x-size, y-size, x+size, y+size],
-                fill=(255, 255, 255, opacity)
+                [x - size, y - size, x + size, y + size], fill=(255, 255, 255, opacity)
             )
 
         # Apply gaussian blur to overlay
         overlay = overlay.filter(ImageFilter.GaussianBlur(radius=50))
-        img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
+        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
 
         # Add text with better typography
         try:
@@ -318,7 +312,7 @@ class ImageService:
             font_size = 40
 
         # Create text overlay
-        text_img = Image.new('RGBA', (1080, 1080), (255, 255, 255, 0))
+        text_img = Image.new("RGBA", (1080, 1080), (255, 255, 255, 0))
         text_draw = ImageDraw.Draw(text_img)
 
         # Wrap text nicely
@@ -348,33 +342,31 @@ class ImageService:
             x = (1080 - (bbox[2] - bbox[0])) // 2
 
             # Shadow
-            text_draw.text((x+3, y+3), line, font=font, fill=(0, 0, 0, 80))
+            text_draw.text((x + 3, y + 3), line, font=font, fill=(0, 0, 0, 80))
             # Main text
             text_draw.text((x, y), line, font=font, fill=(255, 255, 255, 255))
 
             y += font_size + 20
 
         # Composite text onto main image
-        img = Image.alpha_composite(img.convert('RGBA'), text_img).convert('RGB')
+        img = Image.alpha_composite(img.convert("RGBA"), text_img).convert("RGB")
 
         # Add subtle vignette effect
-        vignette = Image.new('RGBA', (1080, 1080), (0, 0, 0, 0))
+        vignette = Image.new("RGBA", (1080, 1080), (0, 0, 0, 0))
         vignette_draw = ImageDraw.Draw(vignette)
 
         for i in range(200):
             opacity = int(i * 0.5)
             vignette_draw.rectangle(
-                [i, i, 1080-i, 1080-i],
-                outline=(0, 0, 0, opacity),
-                width=2
+                [i, i, 1080 - i, 1080 - i], outline=(0, 0, 0, opacity), width=2
             )
 
         vignette = vignette.filter(ImageFilter.GaussianBlur(radius=20))
-        img = Image.alpha_composite(img.convert('RGBA'), vignette).convert('RGB')
+        img = Image.alpha_composite(img.convert("RGBA"), vignette).convert("RGB")
 
         # Convert to bytes
         img_byte_arr = io.BytesIO()
-        img.save(img_byte_arr, format='JPEG', quality=95, optimize=True)
+        img.save(img_byte_arr, format="JPEG", quality=95, optimize=True)
         img_byte_arr.seek(0)
 
         return img_byte_arr.getvalue()

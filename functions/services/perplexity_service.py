@@ -9,7 +9,9 @@ class PerplexityService:
         self.api_key = Config.PERPLEXITY_API_KEY
         self.api_url = Config.PERPLEXITY_API_URL
 
-    def generate_caption(self, theme: str = None, previous_captions: list = None) -> Dict:
+    def generate_caption(
+        self, theme: str = None, previous_captions: list = None
+    ) -> Dict:
         """Generate Instagram caption using Perplexity AI"""
 
         theme = theme or Config.CONTENT_THEME
@@ -38,7 +40,7 @@ class PerplexityService:
 
         headers = {
             "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
         }
 
         data = {
@@ -46,13 +48,12 @@ class PerplexityService:
             "messages": [
                 {
                     "role": "system",
-                    "content": "You are a creative social media content creator."},
-                {
-                    "role": "user",
-                    "content": prompt}
+                    "content": "You are a creative social media content creator.",
+                },
+                {"role": "user", "content": prompt},
             ],
             "temperature": 0.7,
-            "max_tokens": 500
+            "max_tokens": 500,
         }
 
         try:
@@ -60,7 +61,7 @@ class PerplexityService:
             response.raise_for_status()
 
             result = response.json()
-            content = result['choices'][0]['message']['content']
+            content = result["choices"][0]["message"]["content"]
 
             # Parse JSON from response
             caption_data = json.loads(content)
@@ -70,8 +71,8 @@ class PerplexityService:
 
             return {
                 "caption": full_caption,
-                "image_prompt": caption_data['image_prompt'],
-                "hashtags": caption_data['hashtags']
+                "image_prompt": caption_data["image_prompt"],
+                "hashtags": caption_data["hashtags"],
             }
 
         except Exception as e:

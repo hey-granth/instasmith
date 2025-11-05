@@ -12,11 +12,12 @@ from functions.utils.database import Database
 # Initialize Firebase Admin
 initialize_app()
 
+
 @scheduler_fn.on_schedule(
     schedule="0 10 * * 1",  # Every Monday at 10 AM
     timezone=scheduler_fn.Timezone("America/New_York"),
     memory=options.MemoryOption.GB_1,
-    timeout_sec=540
+    timeout_sec=540,
 )
 def generate_weekly_content(req: scheduler_fn.ScheduledEvent) -> None:
     """
@@ -32,54 +33,53 @@ def generate_weekly_content(req: scheduler_fn.ScheduledEvent) -> None:
 
         # Get recent captions to avoid repetition
         recent_posts = db.get_recent_posts(10)
-        recent_captions = [post.get('caption', '') for post in recent_posts]
+        recent_captions = [post.get("caption", "") for post in recent_posts]
 
         # Generate new caption
-        caption_data = perplexity.generate_caption(
-            previous_captions=recent_captions
-        )
+        caption_data = perplexity.generate_caption(previous_captions=recent_captions)
 
         # Generate image
-        image_bytes = image_service.generate_image(
-            caption_data['image_prompt']
-        )
+        image_bytes = image_service.generate_image(caption_data["image_prompt"])
 
         # Save to Google Drive
         storage_data = storage.save_content(
             image_bytes=image_bytes,
-            caption=caption_data['caption'],
+            caption=caption_data["caption"],
             metadata={
-                'hashtags': caption_data['hashtags'],
-                'image_prompt': caption_data['image_prompt'],
-                'generation_date': datetime.now().isoformat()
-            }
+                "hashtags": caption_data["hashtags"],
+                "image_prompt": caption_data["image_prompt"],
+                "generation_date": datetime.now().isoformat(),
+            },
         )
 
         # Save to Firestore
-        post_id = db.save_post({
-            'caption': caption_data['caption'],
-            'image_prompt': caption_data['image_prompt'],
-            'hashtags': caption_data['hashtags'],
-            'storage_data': storage_data,
-            'scheduled_for': 'immediate'
-        })
+        post_id = db.save_post(
+            {
+                "caption": caption_data["caption"],
+                "image_prompt": caption_data["image_prompt"],
+                "hashtags": caption_data["hashtags"],
+                "storage_data": storage_data,
+                "scheduled_for": "immediate",
+            }
+        )
 
         print(f"Content generated successfully. Post ID: {post_id}")
 
         # Optionally auto-post immediately
         settings = db.get_settings()
-        if settings.get('auto_post', False):
+        if settings.get("auto_post", False):
             post_to_instagram(post_id)
 
     except Exception as e:
         print(f"Error in content generation: {str(e)}")
         raise
 
+
 @scheduler_fn.on_schedule(
     schedule="0 18 * * *",  # Every day at 6 PM
     timezone=scheduler_fn.Timezone("America/New_York"),
     memory=options.MemoryOption.MB_512,
-    timeout_sec=300
+    timeout_sec=300,
 )
 def post_scheduled_content(req: scheduler_fn.ScheduledEvent) -> None:
     """
@@ -100,18 +100,19 @@ def post_scheduled_content(req: scheduler_fn.ScheduledEvent) -> None:
 
             # Download image from Drive
             drive_service = storage.service
-            image_content = drive_service.files().get_media(
-                fileId=post['storage_data']['image_id']
-            ).execute()
+            image_content = (
+                drive_service.files()
+                .get_media(fileId=post["storage_data"]["image_id"])
+                .execute()
+            )
 
             # Post to Instagram
             result = instagram.post_content(
-                image_bytes=image_content,
-                caption=post['caption']
+                image_bytes=image_content, caption=post["caption"]
             )
 
             # Update database
-            db.update_post_status(post['id'], result)
+            db.update_post_status(post["id"], result)
 
             print(f"Posted to Instagram: {result}")
 
@@ -119,11 +120,9 @@ def post_scheduled_content(req: scheduler_fn.ScheduledEvent) -> None:
         print(f"Error posting content: {str(e)}")
         raise
 
+
 @https_fn.on_request(
-    cors=options.CorsOptions(
-        cors_origins="*",
-        cors_methods=["GET", "POST"]
-    )
+    cors=options.CorsOptions(cors_origins="*", cors_methods=["GET", "POST"])
 )
 def manual_generate(req: https_fn.Request) -> https_fn.Response:
     """
@@ -135,29 +134,21 @@ def manual_generate(req: https_fn.Request) -> https_fn.Response:
         generate_weekly_content(None)
 
         return https_fn.Response(
-            json.dumps({
-                'success': True,
-                'message': 'Content generated successfully'
-            }),
+            json.dumps({"success": True, "message": "Content generated successfully"}),
             status=200,
-            headers={'Content-Type': 'application/json'}
+            headers={"Content-Type": "application/json"},
         )
 
     except Exception as e:
         return https_fn.Response(
-            json.dumps({
-                'success': False,
-                'error': str(e)
-            }),
+            json.dumps({"success": False, "error": str(e)}),
             status=500,
-            headers={'Content-Type': 'application/json'}
+            headers={"Content-Type": "application/json"},
         )
 
+
 @https_fn.on_request(
-    cors=options.CorsOptions(
-        cors_origins="*",
-        cors_methods=["GET", "POST"]
-    )
+    cors=options.CorsOptions(cors_origins="*", cors_methods=["GET", "POST"])
 )
 def manual_post(req: https_fn.Request) -> https_fn.Response:
     """
@@ -165,7 +156,7 @@ def manual_post(req: https_fn.Request) -> https_fn.Response:
     """
 
     try:
-        post_id = req.get_json().get('post_id') if req.method == 'POST' else None
+        post_id = req.get_json().get("post_id") if req.method == "POST" else None
 
         if post_id:
             post_to_instagram(post_id)
@@ -173,23 +164,18 @@ def manual_post(req: https_fn.Request) -> https_fn.Response:
             post_scheduled_content(None)
 
         return https_fn.Response(
-            json.dumps({
-                'success': True,
-                'message': 'Content posted successfully'
-            }),
+            json.dumps({"success": True, "message": "Content posted successfully"}),
             status=200,
-            headers={'Content-Type': 'application/json'}
+            headers={"Content-Type": "application/json"},
         )
 
     except Exception as e:
         return https_fn.Response(
-            json.dumps({
-                'success': False,
-                'error': str(e)
-            }),
+            json.dumps({"success": False, "error": str(e)}),
             status=500,
-            headers={'Content-Type': 'application/json'}
+            headers={"Content-Type": "application/json"},
         )
+
 
 def post_to_instagram(post_id: str):
     """Helper function to post specific content to Instagram"""
@@ -208,20 +194,20 @@ def post_to_instagram(post_id: str):
 
     # Download image from Drive
     drive_service = storage.service
-    image_content = drive_service.files().get_media(
-        fileId=post['storage_data']['image_id']
-    ).execute()
+    image_content = (
+        drive_service.files()
+        .get_media(fileId=post["storage_data"]["image_id"])
+        .execute()
+    )
 
     # Post to Instagram
-    result = instagram.post_content(
-        image_bytes=image_content,
-        caption=post['caption']
-    )
+    result = instagram.post_content(image_bytes=image_content, caption=post["caption"])
 
     # Update database
     db.update_post_status(post_id, result)
 
     return result
+
 
 if __name__ == "__main__":
     # For local testing

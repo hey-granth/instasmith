@@ -4,16 +4,15 @@ Local runner script for Instagram automation
 Run this directly to generate and post content without Firebase
 """
 
-import sys
-import os
 import argparse
+import os
+import sys
 import time
 from datetime import datetime
-import json
 from pathlib import Path
 
 # Add the functions directory to Python path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'functions'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "functions"))
 
 # Import all services
 from functions.services.perplexity_service import PerplexityService
@@ -22,6 +21,7 @@ from functions.services.storage_service import StorageService
 from functions.services.instagram_service import InstagramService
 from functions.utils.database import Database
 from functions.config import Config
+
 
 class InstagramAutomationRunner:
     def __init__(self):
@@ -62,11 +62,11 @@ class InstagramAutomationRunner:
     def _check_config(self):
         """Check if required configuration is present"""
         required_vars = [
-            ('PERPLEXITY_API_KEY', 'Perplexity AI API key'),
-            ('INSTAGRAM_USERNAME', 'Instagram username'),
-            ('INSTAGRAM_PASSWORD', 'Instagram password'),
-            ('GOOGLE_DRIVE_FOLDER_ID', 'Google Drive folder ID'),
-            ('GOOGLE_SERVICE_ACCOUNT_FILE', 'Google service account file'),
+            ("PERPLEXITY_API_KEY", "Perplexity AI API key"),
+            ("INSTAGRAM_USERNAME", "Instagram username"),
+            ("INSTAGRAM_PASSWORD", "Instagram password"),
+            ("GOOGLE_DRIVE_FOLDER_ID", "Google Drive folder ID"),
+            ("GOOGLE_SERVICE_ACCOUNT_FILE", "Google service account file"),
         ]
 
         missing = []
@@ -82,9 +82,9 @@ class InstagramAutomationRunner:
 
     def generate_content(self, theme=None):
         """Generate new content (caption and image)"""
-        print("="*60)
+        print("=" * 60)
         print("📝 GENERATING NEW CONTENT")
-        print("="*60)
+        print("=" * 60)
 
         try:
             recent_posts = []
@@ -98,15 +98,14 @@ class InstagramAutomationRunner:
             else:
                 print("ℹ️  Skipping fetching recent posts (database not available).")
 
-            recent_captions = [post.get('caption', '') for post in recent_posts]
+            recent_captions = [post.get("caption", "") for post in recent_posts]
 
             # Generate caption
             print("\n🤖 Generating caption with Perplexity AI...")
             print(f"  Theme: {theme or Config.CONTENT_THEME}")
 
             caption_data = self.perplexity.generate_caption(
-                theme=theme,
-                previous_captions=recent_captions
+                theme=theme, previous_captions=recent_captions
             )
 
             print("✅ Caption generated successfully!")
@@ -114,14 +113,16 @@ class InstagramAutomationRunner:
             print(f"  Hashtags: {', '.join(caption_data['hashtags'][:5])}")
 
             # Generate image
-            print(f"\n🎨 Generating image with {Config.IMAGE_SERVICE or 'pollinations'}...")
+            print(
+                f"\n🎨 Generating image with {Config.IMAGE_SERVICE or 'pollinations'}..."
+            )
             print(f"  Prompt: {caption_data['image_prompt'][:100]}...")
 
             image_bytes = self.image_service.generate_image(
-                caption_data['image_prompt']
+                caption_data["image_prompt"]
             )
 
-            print(f"✅ Image generated successfully!")
+            print("✅ Image generated successfully!")
             print(f"  Size: {len(image_bytes):,} bytes")
 
             # Save locally for preview
@@ -131,10 +132,10 @@ class InstagramAutomationRunner:
             print(f"  Preview saved to: {preview_path.absolute()}")
 
             return {
-                'caption': caption_data['caption'],
-                'image_bytes': image_bytes,
-                'hashtags': caption_data['hashtags'],
-                'image_prompt': caption_data['image_prompt']
+                "caption": caption_data["caption"],
+                "image_bytes": image_bytes,
+                "hashtags": caption_data["hashtags"],
+                "image_prompt": caption_data["image_prompt"],
             }
 
         except Exception as e:
@@ -143,9 +144,9 @@ class InstagramAutomationRunner:
 
     def save_content(self, content_data):
         """Save content to Google Drive and Firestore"""
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("💾 SAVING CONTENT")
-        print("="*60)
+        print("=" * 60)
 
         try:
             # Save to Google Drive
@@ -153,15 +154,15 @@ class InstagramAutomationRunner:
             storage_data = {}
             try:
                 storage_data = self.storage.save_content(
-                    image_bytes=content_data['image_bytes'],
-                    caption=content_data['caption'],
+                    image_bytes=content_data["image_bytes"],
+                    caption=content_data["caption"],
                     metadata={
-                        'hashtags': content_data['hashtags'],
-                        'image_prompt': content_data['image_prompt'],
-                        'generation_date': datetime.now().isoformat()
-                    }
+                        "hashtags": content_data["hashtags"],
+                        "image_prompt": content_data["image_prompt"],
+                        "generation_date": datetime.now().isoformat(),
+                    },
                 )
-                print(f"✅ Saved to Google Drive!")
+                print("✅ Saved to Google Drive!")
                 print(f"  Image URL: {storage_data.get('image_url', 'N/A')}")
             except Exception as e:
                 print(f"⚠️  Warning: Failed to save to Google Drive: {e}")
@@ -171,22 +172,24 @@ class InstagramAutomationRunner:
             if self.db:
                 try:
                     print("\n📊 Saving to Firestore database...")
-                    post_id = self.db.save_post({
-                        'caption': content_data['caption'],
-                        'image_prompt': content_data['image_prompt'],
-                        'hashtags': content_data['hashtags'],
-                        'storage_data': storage_data,
-                        'scheduled_for': 'immediate'
-                    })
-                    print(f"✅ Saved to Firestore!")
+                    post_id = self.db.save_post(
+                        {
+                            "caption": content_data["caption"],
+                            "image_prompt": content_data["image_prompt"],
+                            "hashtags": content_data["hashtags"],
+                            "storage_data": storage_data,
+                            "scheduled_for": "immediate",
+                        }
+                    )
+                    print("✅ Saved to Firestore!")
                     print(f"  Post ID: {post_id}")
-                    content_data['post_id'] = post_id
+                    content_data["post_id"] = post_id
                 except Exception as e:
                     print(f"⚠️  Warning: Failed to save post to database: {e}")
             else:
                 print("\nℹ️  Skipping database save (database not available).")
 
-            content_data['storage_data'] = storage_data
+            content_data["storage_data"] = storage_data
 
             return True
 
@@ -196,9 +199,9 @@ class InstagramAutomationRunner:
 
     def post_to_instagram(self, content_data):
         """Post content to Instagram"""
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("📱 POSTING TO INSTAGRAM")
-        print("="*60)
+        print("=" * 60)
 
         try:
             print("📸 Uploading to Instagram...")
@@ -206,23 +209,24 @@ class InstagramAutomationRunner:
             print(f"  Hashtags: {len(content_data['hashtags'])}")
 
             result = self.instagram.post_content(
-                image_bytes=content_data['image_bytes'],
-                caption=content_data['caption']
+                image_bytes=content_data["image_bytes"], caption=content_data["caption"]
             )
 
-            if result['success']:
+            if result["success"]:
                 print("✅ Posted successfully to Instagram!")
                 print(f"  Media ID: {result.get('media_id', 'N/A')}")
                 print(f"  URL: {result.get('url', 'N/A')}")
 
                 # Update database
-                if self.db and 'post_id' in content_data:
+                if self.db and "post_id" in content_data:
                     try:
                         print("\n📊 Updating post status in database...")
-                        self.db.update_post_status(content_data['post_id'], result)
+                        self.db.update_post_status(content_data["post_id"], result)
                         print("✅ Database updated!")
                     except Exception as e:
-                        print(f"⚠️  Warning: Failed to update post status in database: {e}")
+                        print(
+                            f"⚠️  Warning: Failed to update post status in database: {e}"
+                        )
 
                 return True
             else:
@@ -235,9 +239,9 @@ class InstagramAutomationRunner:
 
     def post_pending_content(self):
         """Post the oldest pending content"""
-        print("="*60)
+        print("=" * 60)
         print("📋 CHECKING FOR PENDING POSTS")
-        print("="*60)
+        print("=" * 60)
 
         if not self.db:
             print("ℹ️  Skipping pending post check (database not available).")
@@ -260,24 +264,25 @@ class InstagramAutomationRunner:
             # Download image from Drive
             print("\n☁️ Downloading image from Google Drive...")
             drive_service = self.storage.service
-            image_content = drive_service.files().get_media(
-                fileId=post['storage_data']['image_id']
-            ).execute()
+            image_content = (
+                drive_service.files()
+                .get_media(fileId=post["storage_data"]["image_id"])
+                .execute()
+            )
 
             print(f"✅ Image downloaded ({len(image_content):,} bytes)")
 
             # Post to Instagram
             result = self.instagram.post_content(
-                image_bytes=image_content,
-                caption=post['caption']
+                image_bytes=image_content, caption=post["caption"]
             )
 
-            if result['success']:
+            if result["success"]:
                 print("✅ Posted successfully to Instagram!")
                 print(f"  URL: {result.get('url', 'N/A')}")
 
                 # Update database
-                self.db.update_post_status(post['id'], result)
+                self.db.update_post_status(post["id"], result)
                 print("✅ Database updated!")
                 return True
             else:
@@ -290,9 +295,9 @@ class InstagramAutomationRunner:
 
     def run_full_workflow(self, skip_posting=False):
         """Run the complete workflow"""
-        print("\n" + "🎯"*30)
+        print("\n" + "🎯" * 30)
         print(" RUNNING FULL INSTAGRAM AUTOMATION WORKFLOW")
-        print("🎯"*30 + "\n")
+        print("🎯" * 30 + "\n")
 
         start_time = time.time()
 
@@ -311,24 +316,27 @@ class InstagramAutomationRunner:
         if not skip_posting:
             if not self.post_to_instagram(content):
                 print("\n⚠️ Content saved but not posted to Instagram")
-                print("  You can manually post it later using: python run_local.py --post-pending")
+                print(
+                    "  You can manually post it later using: python run_local.py --post-pending"
+                )
         else:
             print("\n⏸️ Skipping Instagram posting (--skip-posting flag used)")
             print("  Content has been saved and can be posted later")
 
         # Summary
         elapsed_time = time.time() - start_time
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("✨ WORKFLOW COMPLETE!")
-        print("="*60)
+        print("=" * 60)
         print(f"⏱️ Total time: {elapsed_time:.2f} seconds")
-        print(f"📁 Preview image: preview_image.jpg")
+        print("📁 Preview image: preview_image.jpg")
 
         return True
 
+
 def main():
     parser = argparse.ArgumentParser(
-        description='Run Instagram automation locally',
+        description="Run Instagram automation locally",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -337,37 +345,29 @@ Examples:
   python run_local.py --post-pending      # Post oldest pending content
   python run_local.py --skip-posting      # Generate and save without posting
   python run_local.py --theme "nature"    # Generate with specific theme
-        """
+        """,
     )
 
     parser.add_argument(
-        '--generate',
-        action='store_true',
-        help='Generate new content only (no posting)'
+        "--generate", action="store_true", help="Generate new content only (no posting)"
     )
 
     parser.add_argument(
-        '--post',
-        action='store_true',
-        help='Generate and post new content immediately'
+        "--post", action="store_true", help="Generate and post new content immediately"
     )
 
     parser.add_argument(
-        '--post-pending',
-        action='store_true',
-        help='Post the oldest pending content'
+        "--post-pending", action="store_true", help="Post the oldest pending content"
     )
 
     parser.add_argument(
-        '--skip-posting',
-        action='store_true',
-        help='Generate and save content without posting to Instagram'
+        "--skip-posting",
+        action="store_true",
+        help="Generate and save content without posting to Instagram",
     )
 
     parser.add_argument(
-        '--theme',
-        type=str,
-        help='Specific theme for content generation'
+        "--theme", type=str, help="Specific theme for content generation"
     )
 
     args = parser.parse_args()
@@ -391,6 +391,7 @@ Examples:
         runner.run_full_workflow(skip_posting=args.skip_posting)
 
     print("\n👋 Done!")
+
 
 if __name__ == "__main__":
     main()
